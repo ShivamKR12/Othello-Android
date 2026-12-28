@@ -2,7 +2,7 @@ import os
 import sys
 
 # Game Constants
-FPS = 30
+FPS = 60
 SPACESIZE = 50
 BOARDWIDTH = 8
 BOARDHEIGHT = 8

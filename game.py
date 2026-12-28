@@ -22,11 +22,13 @@ class Othello:
         pygame.init()
         self.clock = pygame.time.Clock()
         
-        self.screen = pygame.display.set_mode((800, 600), pygame.RESIZABLE)
+        self.screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
         self.width, self.height = self.screen.get_size()
-            
-        self.font = pygame.font.Font('freesansbold.ttf', 24)
-        self.large_font = pygame.font.Font('freesansbold.ttf', 36)
+        self._board_cache_key = None
+        self._cached_scaled_board = None
+        self._cached_board_rect = None
+        self.font = pygame.font.Font('freesansbold.ttf', max(28, int(self.width * 0.032)))
+        self.large_font = pygame.font.Font('freesansbold.ttf', max(42, int(self.width * 0.048)))
         
         self.load_assets()
         
@@ -70,7 +72,8 @@ class Othello:
                 
             elif event.type == VIDEORESIZE:
                 self.width, self.height = event.w, event.h
-                self.screen = pygame.display.set_mode((self.width, self.height), pygame.RESIZABLE)
+                self.screen = pygame.display.set_mode((self.width, self.height), pygame.FULLSCREEN)
+                self._board_cache_key = None
 
             elif event.type == MOUSEBUTTONUP:
                 if getattr(event, 'touch', False):
@@ -214,34 +217,43 @@ class Othello:
         is_portrait = self.height > self.width
         self.ui_buttons.clear()
 
-        # Build Common Surface Board Base Environment
-        board_surf = pygame.Surface((BOARDWIDTH * SPACESIZE, BOARDHEIGHT * SPACESIZE))
-        board_surf.blit(pygame.transform.scale(self.board_image, (BOARDWIDTH * SPACESIZE, BOARDHEIGHT * SPACESIZE)), (0,0))
-        
-        if self.selecting_color:
-            render_board_tiles(board_surf, self.main_board)
-        else:
-            board_to_render = self.main_board
-            if self.turn == 'player' and self.show_hints:
-                board_to_render = get_board_with_valid_moves(self.main_board, self.player_tile)
-            render_board_tiles(board_surf, board_to_render)
-
         if is_portrait:
             avail_w = self.width - 20
-            avail_h = int(self.height * 0.65)
-            map_center = (self.width // 2, self.height // 2 - 40)
+            avail_h = int(self.height * 0.62)
+            map_center = (self.width // 2, self.height // 2 - 20)
         else:
             avail_w = int(self.width * 0.55)
             avail_h = self.height - 40
             map_center = (self.width // 2, self.height // 2)
 
-        map_w, map_h = board_surf.get_size()
-        scale = min(avail_w / map_w, avail_h / map_h)
-        new_w, new_h = int(map_w * scale), int(map_h * scale)
-        
-        scaled_board = pygame.transform.smoothscale(board_surf, (new_w, new_h))
-        board_rect = scaled_board.get_rect(center=map_center)
-        self.screen.blit(scaled_board, board_rect)
+        # Cache scaled board surface so we don't run smoothscale every single frame!
+        board_key = (
+            tuple(tuple(row) for row in self.main_board),
+            self.selecting_color,
+            self.turn,
+            self.show_hints,
+            self.width,
+            self.height,
+        )
+        if board_key != self._board_cache_key or self._cached_scaled_board is None:
+            board_surf = pygame.Surface((BOARDWIDTH * SPACESIZE, BOARDHEIGHT * SPACESIZE))
+            board_surf.blit(pygame.transform.scale(self.board_image, (BOARDWIDTH * SPACESIZE, BOARDHEIGHT * SPACESIZE)), (0, 0))
+            if self.selecting_color:
+                render_board_tiles(board_surf, self.main_board)
+            else:
+                board_to_render = self.main_board
+                if self.turn == 'player' and self.show_hints:
+                    board_to_render = get_board_with_valid_moves(self.main_board, self.player_tile)
+                render_board_tiles(board_surf, board_to_render)
+            map_w, map_h = board_surf.get_size()
+            scale = min(avail_w / map_w, avail_h / map_h)
+            new_w, new_h = int(map_w * scale), int(map_h * scale)
+            self._cached_scaled_board = pygame.transform.smoothscale(board_surf, (new_w, new_h)).convert()
+            self._cached_board_rect = self._cached_scaled_board.get_rect(center=map_center)
+            self._board_cache_key = board_key
+
+        board_rect = self._cached_board_rect
+        self.screen.blit(self._cached_scaled_board, board_rect)
 
         if self.selecting_color:
             draw_color_selection_overlay(self.screen, map_center, self.ui_buttons, self.font, self.large_font)
@@ -262,7 +274,7 @@ class Othello:
         scores = get_score_of_board(self.main_board)
         hud_str = f"Player: {scores.get(self.player_tile, 0)} | Computer: {scores.get(self.computer_tile, 0)} | Turn: {str(self.turn).capitalize()}"
         hud_surf = self.font.render(hud_str, True, WHITE)
-        hud_rect = hud_surf.get_rect(midtop=(self.width // 2, 45))
+        hud_rect = hud_surf.get_rect(midtop=(self.width // 2, max(120, int(self.height * 0.065))))
         self.screen.blit(hud_surf, hud_rect)
 
         if is_portrait:

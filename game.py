@@ -16,6 +16,7 @@ from ui import (
     draw_btn, render_board_tiles, draw_color_selection_overlay,
     draw_reset_confirmation_overlay, draw_game_over_overlay
 )
+from android_lifecycle import LifecycleManager, is_back_event, is_edge_touch
 
 class Othello:
     def __init__(self):
@@ -46,6 +47,10 @@ class Othello:
         self.awaiting_reset_confirmation = False
         
         self.selecting_color = True
+        self.lifecycle = LifecycleManager(
+            has_audio=False,
+            on_low_memory=lambda: setattr(self, '_board_cache_key', None),
+        )
 
     def load_assets(self):
         def safe_load(path, size, color):
@@ -60,6 +65,9 @@ class Othello:
 
     def run(self):
         while True:
+            res = self.lifecycle.wait_if_paused(self.screen, self.clock)
+            if res == 'quit':
+                self.terminate()
             self.handle_events()
             self.update()
             self.draw()
@@ -67,7 +75,9 @@ class Othello:
 
     def handle_events(self):
         for event in pygame.event.get():
-            if event.type == QUIT or (event.type == pygame.KEYDOWN and event.key == pygame.K_AC_BACK):
+            if self.lifecycle.handle_event(event):
+                continue
+            if event.type == QUIT or is_back_event(event):
                 self.terminate()
                 
             elif event.type == VIDEORESIZE:
@@ -81,6 +91,8 @@ class Othello:
                 self.process_interaction_at_pos(event.pos)
 
             elif event.type == FINGERUP:
+                if is_edge_touch(event, bottom_margin=0.08, top_margin=0.03):
+                    continue
                 px_x = int(event.x * self.width)
                 px_y = int(event.y * self.height)
                 self.process_interaction_at_pos((px_x, px_y))

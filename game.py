@@ -47,6 +47,9 @@ class Othello:
         self.awaiting_reset_confirmation = False
         
         self.selecting_color = True
+        self.screen_state = 'MENU'  # 'MENU', 'SETTINGS', 'PLAYING'
+        self.ai_level = 'EASY'      # 'EASY' or 'SMART'
+        self._menu_buttons = {}
         self.lifecycle = LifecycleManager(
             has_audio=False,
             on_low_memory=lambda: setattr(self, '_board_cache_key', None),
@@ -77,8 +80,16 @@ class Othello:
         for event in pygame.event.get():
             if self.lifecycle.handle_event(event):
                 continue
-            if event.type == QUIT or is_back_event(event):
+            if event.type == QUIT:
                 self.terminate()
+            if is_back_event(event):
+                if self.screen_state == 'SETTINGS':
+                    self.screen_state = 'MENU'
+                elif self.screen_state == 'PLAYING':
+                    self.screen_state = 'MENU'
+                else:
+                    self.terminate()
+                continue
                 
             elif event.type == VIDEORESIZE:
                 self.width, self.height = event.w, event.h
@@ -88,14 +99,47 @@ class Othello:
             elif event.type == MOUSEBUTTONUP:
                 if getattr(event, 'touch', False):
                     continue
-                self.process_interaction_at_pos(event.pos)
+                if self.screen_state in ('MENU', 'SETTINGS'):
+                    self._handle_menu_tap(event.pos)
+                else:
+                    self.process_interaction_at_pos(event.pos)
 
             elif event.type == FINGERUP:
                 if is_edge_touch(event, bottom_margin=0.08, top_margin=0.03):
                     continue
                 px_x = int(event.x * self.width)
                 px_y = int(event.y * self.height)
-                self.process_interaction_at_pos((px_x, px_y))
+                if self.screen_state in ('MENU', 'SETTINGS'):
+                    self._handle_menu_tap((px_x, px_y))
+                else:
+                    self.process_interaction_at_pos((px_x, px_y))
+
+    def _handle_menu_tap(self, pos):
+        for label, rect in list(self._menu_buttons.items()):
+            if rect.collidepoint(pos):
+                if self.screen_state == 'MENU':
+                    if label == 'PLAY':
+                        reset_board(self.main_board)
+                        self.selecting_color = True
+                        self.game_over = False
+                        self.consecutive_passes = 0
+                        self.awaiting_reset_confirmation = False
+                        self._board_cache_key = None
+                        self.screen_state = 'PLAYING'
+                    elif label == 'SETTINGS':
+                        self.screen_state = 'SETTINGS'
+                    elif label == 'QUIT':
+                        self.terminate()
+                elif self.screen_state == 'SETTINGS':
+                    if label.startswith('HINTS:'):
+                        self.show_hints = not self.show_hints
+                        self._board_cache_key = None
+                    elif label.startswith('AI LEVEL:'):
+                        self.ai_level = 'SMART' if self.ai_level == 'EASY' else 'EASY'
+                    elif label == 'BACK':
+                        self.screen_state = 'MENU'
+                return True
+        return False
 
     def process_interaction_at_pos(self, pos):
         if self.check_ui_clicks(pos):
@@ -208,11 +252,25 @@ class Othello:
             self.game_over = True
             return
 
-        if self.turn == 'computer' and not self.game_over:
+        if self.turn == 'computer' and not self.game_over and self.screen_state == 'PLAYING':
             if comp_moves:
-                pygame.time.wait(600) 
-                x, y = random.choice(comp_moves)
-                print(f"[MOVE] Computer placed tile at coordinates: ({x}, {y}) | Options available: {len(comp_moves)}")
+                pygame.time.wait(450)
+                if self.ai_level == 'SMART':
+                    # Greedy corner-weighted heuristic for SMART mode
+                    def _score_move(mv):
+                        mx, my = mv
+                        bonus = 0
+                        if (mx, my) in ((0, 0), (0, 7), (7, 0), (7, 7)):
+                            bonus = 100
+                        elif mx in (0, 7) or my in (0, 7):
+                            bonus = 10
+                        tmp = [row[:] for row in self.main_board]
+                        make_move(tmp, self.computer_tile, mx, my)
+                        return bonus + get_score_of_board(tmp)[self.computer_tile]
+                    x, y = max(comp_moves, key=_score_move)
+                else:
+                    x, y = random.choice(comp_moves)
+                print(f"[MOVE] Computer placed tile at coordinates: ({x}, {y}) | Level: {self.ai_level}")
                 make_move(self.main_board, self.computer_tile, x, y)
                 self.turn = 'player'
             else:
@@ -224,8 +282,58 @@ class Othello:
                 pygame.time.wait(600)
                 self.turn = 'computer'
 
+    def _draw_velvet_btn(self, label, rect, bg=(22, 92, 54), border=(218, 185, 102), text_col=WHITE):
+        pygame.draw.rect(self.screen, (8, 28, 16), rect.move(0, 6), 0, 18)
+        pygame.draw.rect(self.screen, bg, rect, 0, 18)
+        pygame.draw.rect(self.screen, border, rect, 4, 18)
+        surf = self.large_font.render(label, True, text_col)
+        self.screen.blit(surf, surf.get_rect(center=rect.center))
+        self._menu_buttons[label] = rect
+
+    def _draw_menu_screen(self):
+        # Deep emerald velvet casino-felt backdrop (unique Reversi look!)
+        self.screen.fill((12, 46, 28))
+        cx, cy = self.width // 2, self.height // 2
+        is_portrait = self.height > self.width
+
+        # Decorative gold inlaid frame
+        pad = int(min(self.width, self.height) * 0.05)
+        frame = pygame.Rect(pad, pad + (60 if is_portrait else 10), self.width - pad * 2, self.height - pad * 2 - (100 if is_portrait else 20))
+        pygame.draw.rect(self.screen, (218, 185, 102), frame, 3, 28)
+
+        # Classic black & white disc emblem above title
+        r = max(44, int(min(self.width, self.height) * 0.065))
+        disc_y = int(self.height * (0.24 if is_portrait else 0.22))
+        pygame.draw.circle(self.screen, (245, 245, 240), (cx - r // 2, disc_y), r)
+        pygame.draw.circle(self.screen, (20, 22, 22), (cx + r // 2, disc_y), r)
+        pygame.draw.circle(self.screen, (218, 185, 102), (cx + r // 2, disc_y), r, 3)
+
+        title_font = pygame.font.Font('freesansbold.ttf', max(68, int(min(self.width, self.height) * 0.11)))
+        t_surf = title_font.render("OTHELLO", True, (242, 218, 148))
+        self.screen.blit(t_surf, t_surf.get_rect(center=(cx, disc_y + r + (66 if is_portrait else 48))))
+
+        self._menu_buttons.clear()
+        bw = int(self.width * (0.64 if is_portrait else 0.34))
+        bh = max(92, int(self.height * (0.068 if is_portrait else 0.11)))
+        gap = int(bh * 1.28)
+        y0 = int(self.height * (0.50 if is_portrait else 0.50))
+
+        if self.screen_state == 'SETTINGS':
+            self._draw_velvet_btn(f"HINTS: {'ON' if self.show_hints else 'OFF'}", pygame.Rect(cx - bw // 2, y0, bw, bh))
+            self._draw_velvet_btn(f"AI LEVEL: {self.ai_level}", pygame.Rect(cx - bw // 2, y0 + gap, bw, bh))
+            self._draw_velvet_btn("BACK", pygame.Rect(cx - bw // 2, y0 + gap * 2, bw, bh), bg=(46, 72, 58))
+        else:
+            self._draw_velvet_btn("PLAY", pygame.Rect(cx - bw // 2, y0, bw, bh), bg=(28, 118, 68))
+            self._draw_velvet_btn("SETTINGS", pygame.Rect(cx - bw // 2, y0 + gap, bw, bh), bg=(24, 78, 52))
+            self._draw_velvet_btn("QUIT", pygame.Rect(cx - bw // 2, y0 + gap * 2, bw, bh), bg=(138, 38, 38), border=(240, 175, 165))
+
+        pygame.display.update()
+
     def draw(self):
-        self.screen.fill(BLACK)
+        if self.screen_state in ('MENU', 'SETTINGS'):
+            self._draw_menu_screen()
+            return
+        self.screen.fill((12, 46, 28))
         is_portrait = self.height > self.width
         self.ui_buttons.clear()
 

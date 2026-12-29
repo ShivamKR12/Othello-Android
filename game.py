@@ -16,7 +16,7 @@ from ui import (
     draw_btn, render_board_tiles, draw_color_selection_overlay,
     draw_reset_confirmation_overlay, draw_game_over_overlay
 )
-from android_lifecycle import LifecycleManager, is_back_event, is_edge_touch
+from android_lifecycle import LifecycleManager, is_back_event, is_edge_touch, open_url
 
 class Othello:
     def __init__(self):
@@ -65,6 +65,12 @@ class Othello:
                 return surf
 
         self.board_image = safe_load('flippyboard.png', (BOARDWIDTH * SPACESIZE, BOARDHEIGHT * SPACESIZE), GREEN)
+        self._social_icons = {}
+        for _k in ('itch', 'github'):
+            try:
+                self._social_icons[_k] = pygame.image.load(resource_path(f'social/{_k}.png')).convert_alpha()
+            except Exception:
+                pass
 
     def run(self):
         while True:
@@ -130,6 +136,10 @@ class Othello:
                         self.screen_state = 'SETTINGS'
                     elif label == 'QUIT':
                         self.terminate()
+                    elif label == '__ITCH__':
+                        open_url('https://shivamkr12.itch.io/')
+                    elif label == '__GITHUB__':
+                        open_url('https://github.com/ShivamKR12/Othello-Android')
                 elif self.screen_state == 'SETTINGS':
                     if label.startswith('HINTS:'):
                         self.show_hints = not self.show_hints
@@ -326,6 +336,16 @@ class Othello:
             self._draw_velvet_btn("PLAY", pygame.Rect(cx - bw // 2, y0, bw, bh), bg=(28, 118, 68))
             self._draw_velvet_btn("SETTINGS", pygame.Rect(cx - bw // 2, y0 + gap, bw, bh), bg=(24, 78, 52))
             self._draw_velvet_btn("QUIT", pygame.Rect(cx - bw // 2, y0 + gap * 2, bw, bh), bg=(138, 38, 38), border=(240, 175, 165))
+            # Emerald & gold medallions below QUIT
+            _sz = max(72, int(min(self.width, self.height) * 0.115))
+            _sy = y0 + gap * 3 + int(_sz * 0.42)
+            _ox = int(_sz * 0.85)
+            for _k, _dx, _key in (('itch', -_ox, '__ITCH__'), ('github', _ox, '__GITHUB__')):
+                if _k in self._social_icons:
+                    _s = pygame.transform.smoothscale(self._social_icons[_k], (_sz, _sz))
+                    _r = _s.get_rect(center=(cx + _dx, min(frame.bottom - _sz // 2 - 18, _sy)))
+                    self.screen.blit(_s, _r)
+                    self._menu_buttons[_key] = _r.inflate(16, 16)
 
         pygame.display.update()
 

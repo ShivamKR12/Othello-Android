@@ -49,11 +49,47 @@ class Othello:
         self.selecting_color = True
         self.screen_state = 'MENU'  # 'MENU', 'SETTINGS', 'PLAYING'
         self.ai_level = 'EASY'      # 'EASY' or 'SMART'
+        self.sound_enabled = True
+        self._pressed_pos = None
         self._menu_buttons = {}
+        self.sounds = {}
+        self._load_audio()
         self.lifecycle = LifecycleManager(
-            has_audio=False,
+            has_audio=True,
             on_low_memory=lambda: setattr(self, '_board_cache_key', None),
+            on_volume_scale=lambda _s: self._apply_audio(),
         )
+        self._apply_audio()
+        if 'bgm' in self.sounds:
+            try:
+                self.sounds['bgm'].play(-1)
+            except Exception:
+                pass
+
+    def _load_audio(self):
+        for name, fn in (('click', 'click.ogg'), ('place', 'place.ogg'), ('flip', 'flip.wav'), ('win', 'win.wav'), ('bgm', 'bgm.ogg')):
+            p = resource_path(f'audio/{fn}')
+            try:
+                self.sounds[name] = pygame.mixer.Sound(p)
+            except Exception:
+                pass
+
+    def _apply_audio(self):
+        base = 1.0 if self.sound_enabled else 0.0
+        duck = self.lifecycle.volume_scale if hasattr(self, 'lifecycle') else 1.0
+        for name, snd in self.sounds.items():
+            try:
+                snd.set_volume(max(0.0, min(1.0, base * duck * (0.28 if name == 'bgm' else 0.85))))
+            except Exception:
+                pass
+
+    def _play_sfx(self, name):
+        snd = self.sounds.get(name)
+        if snd and self.sound_enabled:
+            try:
+                snd.play()
+            except Exception:
+                pass
 
     def load_assets(self):
         def safe_load(path, size, color):
@@ -102,7 +138,11 @@ class Othello:
                 self.screen = pygame.display.set_mode((self.width, self.height), pygame.FULLSCREEN)
                 self._board_cache_key = None
 
+            elif event.type == MOUSEBUTTONDOWN and not getattr(event, 'touch', False):
+                self._pressed_pos = event.pos
+
             elif event.type == MOUSEBUTTONUP:
+                self._pressed_pos = None
                 if getattr(event, 'touch', False):
                     continue
                 if self.screen_state in ('MENU', 'SETTINGS'):
@@ -110,7 +150,12 @@ class Othello:
                 else:
                     self.process_interaction_at_pos(event.pos)
 
+            elif event.type == FINGERDOWN:
+                if not is_edge_touch(event, bottom_margin=0.08, top_margin=0.03):
+                    self._pressed_pos = (int(event.x * self.width), int(event.y * self.height))
+
             elif event.type == FINGERUP:
+                self._pressed_pos = None
                 if is_edge_touch(event, bottom_margin=0.08, top_margin=0.03):
                     continue
                 px_x = int(event.x * self.width)
@@ -123,6 +168,7 @@ class Othello:
     def _handle_menu_tap(self, pos):
         for label, rect in list(self._menu_buttons.items()):
             if rect.collidepoint(pos):
+                self._play_sfx('click')
                 if self.screen_state == 'MENU':
                     if label == 'PLAY':
                         reset_board(self.main_board)
@@ -146,6 +192,9 @@ class Othello:
                         self._board_cache_key = None
                     elif label.startswith('AI LEVEL:'):
                         self.ai_level = 'SMART' if self.ai_level == 'EASY' else 'EASY'
+                    elif label.startswith('SOUND:'):
+                        self.sound_enabled = not self.sound_enabled
+                        self._apply_audio()
                     elif label == 'BACK':
                         self.screen_state = 'MENU'
                 return True
@@ -165,6 +214,8 @@ class Othello:
                 if is_valid_move(self.main_board, self.player_tile, x, y):
                     print(f"[MOVE] Player placed tile at coordinates: ({x}, {y})")
                     make_move(self.main_board, self.player_tile, x, y)
+                    self._play_sfx('place')
+                    self._play_sfx('flip')
                     self.turn = 'computer'
                 else:
                     print(f"[REJECTED] Player tried to tap ({x}, {y}), but it flips 0 pieces!")
@@ -260,6 +311,7 @@ class Othello:
         if not player_moves and not comp_moves:
             print(f"[GAME OVER] No legal moves left for either entity. Empty spaces remaining: {empty_squares}")
             self.game_over = True
+            self._play_sfx('win')
             return
 
         if self.turn == 'computer' and not self.game_over and self.screen_state == 'PLAYING':
@@ -282,6 +334,7 @@ class Othello:
                     x, y = random.choice(comp_moves)
                 print(f"[MOVE] Computer placed tile at coordinates: ({x}, {y}) | Level: {self.ai_level}")
                 make_move(self.main_board, self.computer_tile, x, y)
+                self._play_sfx('place')
                 self.turn = 'player'
             else:
                 print(f"[PASS] Computer has NO legal moves at ({empty_squares} empty squares left). Forcing Pass to Player.")
@@ -293,11 +346,24 @@ class Othello:
                 self.turn = 'computer'
 
     def _draw_velvet_btn(self, label, rect, bg=(22, 92, 54), border=(218, 185, 102), text_col=WHITE):
-        pygame.draw.rect(self.screen, (8, 28, 16), rect.move(0, 6), 0, 18)
-        pygame.draw.rect(self.screen, bg, rect, 0, 18)
-        pygame.draw.rect(self.screen, border, rect, 4, 18)
+        pressed = bool(self._pressed_pos and rect.collidepoint(self._pressed_pos))
+        elev = 6
+        if pressed:
+            face = rect.move(0, elev)
+            bg_c = tuple(min(255, c + 24) for c in bg)
+            b_c = (250, 226, 152)
+        else:
+            pygame.draw.rect(self.screen, (8, 28, 16), rect.move(0, elev), 0, 18)
+            face = rect
+            bg_c = bg
+            b_c = border
+        pygame.draw.rect(self.screen, bg_c, face, 0, 18)
+        sheen = pygame.Rect(face.left + 10, face.top + 6, max(1, face.width - 20), max(4, face.height // 3))
+        hi = tuple(min(255, c + 26) for c in bg_c)
+        pygame.draw.rect(self.screen, hi, sheen, 0, 12)
+        pygame.draw.rect(self.screen, b_c, face, 4, 18)
         surf = self.large_font.render(label, True, text_col)
-        self.screen.blit(surf, surf.get_rect(center=rect.center))
+        self.screen.blit(surf, surf.get_rect(center=face.center))
         self._menu_buttons[label] = rect
 
     def _draw_menu_screen(self):
@@ -329,23 +395,36 @@ class Othello:
         y0 = int(self.height * (0.50 if is_portrait else 0.50))
 
         if self.screen_state == 'SETTINGS':
-            self._draw_velvet_btn(f"HINTS: {'ON' if self.show_hints else 'OFF'}", pygame.Rect(cx - bw // 2, y0, bw, bh))
-            self._draw_velvet_btn(f"AI LEVEL: {self.ai_level}", pygame.Rect(cx - bw // 2, y0 + gap, bw, bh))
-            self._draw_velvet_btn("BACK", pygame.Rect(cx - bw // 2, y0 + gap * 2, bw, bh), bg=(46, 72, 58))
+            self._draw_velvet_btn(f"HINTS: {'ON' if self.show_hints else 'OFF'}", pygame.Rect(cx - bw // 2, y0 - int(gap * 0.45), bw, bh))
+            self._draw_velvet_btn(f"AI LEVEL: {self.ai_level}", pygame.Rect(cx - bw // 2, y0 + int(gap * 0.55), bw, bh))
+            self._draw_velvet_btn(f"SOUND: {'ON' if self.sound_enabled else 'OFF'}", pygame.Rect(cx - bw // 2, y0 + int(gap * 1.55), bw, bh))
+            self._draw_velvet_btn("BACK", pygame.Rect(cx - bw // 2, y0 + int(gap * 2.55), bw, bh), bg=(46, 72, 58))
         else:
             self._draw_velvet_btn("PLAY", pygame.Rect(cx - bw // 2, y0, bw, bh), bg=(28, 118, 68))
             self._draw_velvet_btn("SETTINGS", pygame.Rect(cx - bw // 2, y0 + gap, bw, bh), bg=(24, 78, 52))
             self._draw_velvet_btn("QUIT", pygame.Rect(cx - bw // 2, y0 + gap * 2, bw, bh), bg=(138, 38, 38), border=(240, 175, 165))
-            # Emerald & gold medallions below QUIT
+            # Emerald & gold medallions (below QUIT in portrait, bottom corners in landscape!)
             _sz = max(72, int(min(self.width, self.height) * 0.115))
-            _sy = y0 + gap * 3 + int(_sz * 0.42)
-            _ox = int(_sz * 0.85)
-            for _k, _dx, _key in (('itch', -_ox, '__ITCH__'), ('github', _ox, '__GITHUB__')):
-                if _k in self._social_icons:
-                    _s = pygame.transform.smoothscale(self._social_icons[_k], (_sz, _sz))
-                    _r = _s.get_rect(center=(cx + _dx, min(frame.bottom - _sz // 2 - 18, _sy)))
+            if is_portrait:
+                _sy = min(frame.bottom - _sz // 2 - 18, y0 + gap * 3 + int(_sz * 0.42))
+                _ox = int(_sz * 0.85)
+                for _k, _dx, _key in (('itch', -_ox, '__ITCH__'), ('github', _ox, '__GITHUB__')):
+                    if _k in self._social_icons:
+                        _s = pygame.transform.smoothscale(self._social_icons[_k], (_sz, _sz))
+                        _r = _s.get_rect(center=(cx + _dx, _sy))
+                        self.screen.blit(_s, _r)
+                        self._menu_buttons[_key] = _r.inflate(16, 16)
+            else:
+                if 'itch' in self._social_icons:
+                    _s = pygame.transform.smoothscale(self._social_icons['itch'], (_sz, _sz))
+                    _r = _s.get_rect(bottomleft=(frame.left + 26, frame.bottom - 22))
                     self.screen.blit(_s, _r)
-                    self._menu_buttons[_key] = _r.inflate(16, 16)
+                    self._menu_buttons['__ITCH__'] = _r.inflate(16, 16)
+                if 'github' in self._social_icons:
+                    _s = pygame.transform.smoothscale(self._social_icons['github'], (_sz, _sz))
+                    _r = _s.get_rect(bottomright=(frame.right - 26, frame.bottom - 22))
+                    self.screen.blit(_s, _r)
+                    self._menu_buttons['__GITHUB__'] = _r.inflate(16, 16)
 
         pygame.display.update()
 

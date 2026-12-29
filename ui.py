@@ -2,20 +2,49 @@ import pygame
 from settings import WHITE, BOARDWIDTH, BOARDHEIGHT, SPACESIZE, WHITE_TILE, BLACK_TILE, HINT_TILE, BROWN, BLACK
 from board import get_score_of_board
 
-def draw_btn(surface, label, cx, cy, w, h, target_dict, font, display_text=None):
+# Cache of pre-rendered (normal, pressed) 3D emerald-felt & gold-bevel buttons
+_BTN_CACHE = {}
+
+
+def draw_btn(surface, label, cx, cy, w, h, target_dict, font, display_text=None, pressed=False):
+    w, h = max(1, int(w)), max(1, int(h))
     rect = pygame.Rect(0, 0, w, h)
-    rect.center = (cx, cy)
+    rect.center = (int(cx), int(cy))
     target_dict[label] = rect
 
-    surf = pygame.Surface((w, h), pygame.SRCALPHA)
-    pygame.draw.rect(surf, (30, 30, 30, 220), surf.get_rect(), border_radius=12)
-    pygame.draw.rect(surf, (100, 100, 100, 220), surf.get_rect().inflate(-4, -4), border_radius=10)
-
     text_to_show = display_text if display_text is not None else label
-    lbl_surf = font.render(text_to_show, True, WHITE)
-    lbl_rect = lbl_surf.get_rect(center=(w // 2, h // 2))
-    surf.blit(lbl_surf, lbl_rect)
-    surface.blit(surf, rect.topleft)
+    key = (text_to_show, w, h, id(font), font.get_height())
+    pair = _BTN_CACHE.get(key)
+    if pair is None:
+        if len(_BTN_CACHE) > 64:
+            _BTN_CACHE.clear()
+        elev = 5
+        body_h = max(1, h - elev)
+
+        def _make(is_p):
+            s = pygame.Surface((w, h), pygame.SRCALPHA)
+            if not is_p:
+                pygame.draw.rect(s, (8, 28, 16, 235), (0, elev, w, body_h), border_radius=14)
+                face = pygame.Rect(0, 0, w, body_h)
+                pygame.draw.rect(s, (26, 86, 52, 240), face, border_radius=14)
+                # Subtle glossy top highlight sheen
+                sheen = pygame.Rect(8, 4, max(1, w - 16), max(2, body_h // 3))
+                pygame.draw.rect(s, (68, 146, 98, 95), sheen, border_radius=10)
+                pygame.draw.rect(s, (218, 185, 102, 245), face, 3, border_radius=14)
+                ty = body_h // 2
+            else:
+                face = pygame.Rect(0, elev, w, body_h)
+                pygame.draw.rect(s, (42, 118, 72, 245), face, border_radius=14)
+                pygame.draw.rect(s, (248, 224, 148, 255), face, 3, border_radius=14)
+                ty = elev + body_h // 2
+            lbl_surf = font.render(text_to_show, True, WHITE)
+            s.blit(lbl_surf, lbl_surf.get_rect(center=(w // 2, ty)))
+            return s
+
+        pair = (_make(False), _make(True))
+        _BTN_CACHE[key] = pair
+
+    surface.blit(pair[1] if pressed else pair[0], rect.topleft)
 
 def render_board_tiles(surf, board):
     for x in range(BOARDWIDTH):

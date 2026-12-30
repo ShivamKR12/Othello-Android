@@ -28,8 +28,10 @@ class Othello:
         self._board_cache_key = None
         self._cached_scaled_board = None
         self._cached_board_rect = None
-        self.font = pygame.font.Font('freesansbold.ttf', max(28, int(self.width * 0.032)))
-        self.large_font = pygame.font.Font('freesansbold.ttf', max(42, int(self.width * 0.048)))
+        base_dim = min(self.width, self.height)
+        self.font = pygame.font.Font('freesansbold.ttf', max(34, int(base_dim * 0.038)))
+        self.large_font = pygame.font.Font('freesansbold.ttf', max(48, int(base_dim * 0.056)))
+        self.hud_font = pygame.font.Font('freesansbold.ttf', max(36, int(base_dim * 0.044)))
         
         self.load_assets()
         
@@ -67,7 +69,7 @@ class Othello:
                 pass
 
     def _load_audio(self):
-        for name, fn in (('click', 'click.ogg'), ('place', 'place.ogg'), ('flip', 'flip.wav'), ('win', 'win.wav'), ('bgm', 'bgm.ogg')):
+        for name, fn in (('click', 'click.ogg'), ('place', 'place.wav'), ('flip', 'flip.wav'), ('win', 'win.wav'), ('bgm', 'bgm.ogg')):
             p = resource_path(f'audio/{fn}')
             try:
                 self.sounds[name] = pygame.mixer.Sound(p)
@@ -215,7 +217,6 @@ class Othello:
                     print(f"[MOVE] Player placed tile at coordinates: ({x}, {y})")
                     make_move(self.main_board, self.player_tile, x, y)
                     self._play_sfx('place')
-                    self._play_sfx('flip')
                     self.turn = 'computer'
                 else:
                     print(f"[REJECTED] Player tried to tap ({x}, {y}), but it flips 0 pieces!")
@@ -275,12 +276,12 @@ class Othello:
         
         if is_portrait:
             avail_w = self.width - 20
-            avail_h = int(self.height * 0.65)
-            map_center = (self.width // 2, self.height // 2 - 40)
+            avail_h = int(self.height * 0.62)
+            map_center = (self.width // 2, self.height // 2 - 20)
         else:
             avail_w = int(self.width * 0.55)
-            avail_h = self.height - 40
-            map_center = (self.width // 2, self.height // 2)
+            avail_h = max(200, self.height - 140)
+            map_center = (self.width // 2, self.height // 2 + 28)
 
         map_w, map_h = BOARDWIDTH * SPACESIZE, BOARDHEIGHT * SPACESIZE
         scale = min(avail_w / map_w, avail_h / map_h)
@@ -442,8 +443,8 @@ class Othello:
             map_center = (self.width // 2, self.height // 2 - 20)
         else:
             avail_w = int(self.width * 0.55)
-            avail_h = self.height - 40
-            map_center = (self.width // 2, self.height // 2)
+            avail_h = max(200, self.height - 140)
+            map_center = (self.width // 2, self.height // 2 + 28)
 
         # Cache scaled board surface so we don't run smoothscale every single frame!
         board_key = (
@@ -491,27 +492,29 @@ class Othello:
 
     def draw_ui(self, is_portrait, board_rect):
         scores = get_score_of_board(self.main_board)
-        hud_str = f"Player: {scores.get(self.player_tile, 0)} | Computer: {scores.get(self.computer_tile, 0)} | Turn: {str(self.turn).capitalize()}"
-        hud_surf = self.font.render(hud_str, True, WHITE)
-        hud_rect = hud_surf.get_rect(midtop=(self.width // 2, max(120, int(self.height * 0.065))))
+        p_val = scores.get(self.player_tile, 0)
+        c_val = scores.get(self.computer_tile, 0)
+        turn_lbl = "Your Turn" if self.turn == 'player' else "AI Turn"
+        hud_str = f"You: {p_val}   |   AI: {c_val}   |   {turn_lbl}"
+        hud_surf = self.hud_font.render(hud_str, True, (248, 232, 168))
+        hud_top = max(126, int(self.height * 0.068)) if is_portrait else max(18, board_rect.top - hud_surf.get_height() - 16)
+        hud_rect = hud_surf.get_rect(midtop=(self.width // 2, hud_top))
         self.screen.blit(hud_surf, hud_rect)
 
         if is_portrait:
-            btn_w, btn_h = 170, 95
-            bottom_cy = board_rect.bottom + 100 + (btn_h // 2)
-            
-            if bottom_cy + (btn_h // 2) > self.height:
-                bottom_cy = self.height - (btn_h // 2) - 15
-            
+            btn_w, btn_h = 250, 120
+            bottom_cy = board_rect.bottom + 115 + (btn_h // 2)
+            if bottom_cy + (btn_h // 2) > self.height - 60:
+                bottom_cy = self.height - (btn_h // 2) - 60
             util_cx = self.width // 2
-            draw_btn(self.screen, 'RESET', util_cx - 100, bottom_cy, btn_w, btn_h, self.ui_buttons, self.font)
-            draw_btn(self.screen, 'HINTS', util_cx + 100, bottom_cy, btn_w, btn_h, self.ui_buttons, self.font)
+            draw_btn(self.screen, 'RESET', util_cx - 145, bottom_cy, btn_w, btn_h, self.ui_buttons, self.hud_font)
+            draw_btn(self.screen, 'HINTS', util_cx + 145, bottom_cy, btn_w, btn_h, self.ui_buttons, self.hud_font)
         else:
-            btn_w, btn_h = 140, 90
-            util_cx = self.width * 0.12
-            start_y = self.height // 2 - 60
-            draw_btn(self.screen, 'RESET', util_cx, start_y, btn_w, btn_h, self.ui_buttons, self.font)
-            draw_btn(self.screen, 'HINTS', util_cx, start_y + 120, btn_w, btn_h, self.ui_buttons, self.font)
+            btn_w, btn_h = 240, 108
+            util_cx = max(btn_w // 2 + 24, int(self.width * 0.13))
+            start_y = self.height // 2 - 72
+            draw_btn(self.screen, 'RESET', util_cx, start_y, btn_w, btn_h, self.ui_buttons, self.hud_font)
+            draw_btn(self.screen, 'HINTS', util_cx, start_y + 145, btn_w, btn_h, self.ui_buttons, self.hud_font)
 
     def terminate(self):
         pygame.quit()

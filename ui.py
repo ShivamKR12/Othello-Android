@@ -106,18 +106,18 @@ def draw_game_over_overlay(screen, map_center, main_board, player_tile, computer
     else:
         msg = "Tie game matching outcome!"
 
-    overlay = pygame.Surface((440, 280), pygame.SRCALPHA)
-    pygame.draw.rect(overlay, (20, 20, 20, 230), overlay.get_rect(), border_radius=15)
-    
     m_surf = font.render(msg, True, WHITE)
-    m_rect = m_surf.get_rect(center=(220, 40))
-    overlay.blit(m_surf, m_rect)
-
     prompt_surf = large_font.render("Play Again?", True, WHITE)
-    prompt_rect = prompt_surf.get_rect(center=(220, 110))
-    overlay.blit(prompt_surf, prompt_rect)
+    card_w = max(560, m_surf.get_width() + 96, prompt_surf.get_width() + 96)
+    card_h = 310
+    overlay = pygame.Surface((card_w, card_h), pygame.SRCALPHA)
+    pygame.draw.rect(overlay, (12, 32, 20, 240), overlay.get_rect(), border_radius=20)
+    pygame.draw.rect(overlay, (218, 185, 102, 245), overlay.get_rect(), 4, border_radius=20)
+    
+    overlay.blit(m_surf, m_surf.get_rect(center=(card_w // 2, 58)))
+    overlay.blit(prompt_surf, prompt_surf.get_rect(center=(card_w // 2, 128)))
     
     screen.blit(overlay, overlay.get_rect(center=map_center))
     
-    draw_btn(screen, 'GAME_OVER_YES', map_center[0] - 90, map_center[1] + 70, 130, 65, ui_buttons, font, display_text='YES')
-    draw_btn(screen, 'GAME_OVER_NO', map_center[0] + 90, map_center[1] + 70, 130, 65, ui_buttons, font, display_text='NO')
+    draw_btn(screen, 'GAME_OVER_YES', map_center[0] - 115, map_center[1] + 78, 175, 82, ui_buttons, font, display_text='YES')
+    draw_btn(screen, 'GAME_OVER_NO', map_center[0] + 115, map_center[1] + 78, 175, 82, ui_buttons, font, display_text='NO')

@@ -8,6 +8,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and vers
 ### Added
 - Complete version control & release governance (`.gitignore`, `.gitattributes`, `VERSIONING.md`, `CONTRIBUTING.md`, `CHANGELOG.md`).
 
+## [2.2.0] - 2026-12-30
+
+### Changed & Fixed
+- Replaced double-bouncing `place.ogg` with a synthesized single 65ms wooden *tock* `place.wav` and removed overlapping flip sound on player moves.
+- Dynamically sized Game Over card width so messages like `"Computer won by 10 points."` never clip on either side.
+- Scaled in-game HUD and `RESET`/`HINTS` buttons cleanly using `min(width, height)` so both portrait and landscape fit with generous padding.
+
 ## [2.1.0] - 2026-12-30
 
 ### Changed & Added

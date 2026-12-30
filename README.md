@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="store_assets/banners/github_banner_1280x480.png" alt="Othello Banner" width="100%"/>
+  <img src="store_assets/banners/github_banner_1280x480.png" alt="Othello (Reversi / Flippy) Banner" width="100%"/>
 </p>
 
-<h1 align="center">Othello</h1>
-<p align="center"><b>Outflank. Flip. Dominate.</b></p>
+<h1 align="center">Othello (Reversi / Flippy)</h1>
+<p align="center"><b>Outflank. Flip. Rule the Board.</b></p>
 
 <p align="center">
   <a href="https://shivamkr12.itch.io/flippy"><img src="https://img.shields.io/badge/Download_on-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="itch.io"/></a>
@@ -12,10 +12,14 @@
   <img src="https://img.shields.io/badge/Built_with-pygame--ce_2.5.7-4B8BBE?style=for-the-badge&logo=python&logoColor=white" alt="pygame-ce"/>
 </p>
 
+**Available Platforms:** Android & Desktop (Windows / Linux / macOS)
+
+> **Unsigned Desktop Build Notice:** Desktop builds are unsigned — Windows/macOS/Linux may warn before launching. Choose **More info → Run anyway**, or inspect the source code on GitHub.
+
 ## Gameplay Preview
 
 <p align="center">
-  <img src="store_assets/gifs/gameplay.gif" alt="Othello Gameplay GIF" width="320"/>
+  <img src="store_assets/gifs/gameplay.gif" alt="Othello (Reversi / Flippy) Gameplay GIF" width="300"/>
 </p>
 
 ## Screenshots
@@ -24,35 +28,30 @@
 
 ## Features
 
-- Rich emerald velvet & brushed-gold board presentation
-- Two AI difficulty levels: **EASY** and corner-weighted **SMART** AI
-- Toggleable legal move **HINTS** on both Settings and in-game HUD
-- Color selection (Black / White), reset confirmation, and clean Game Over summary
-- Edge-to-edge portrait rendering with cached board scaling for snappy play
+- Play as White or Black against **EASY** or corner-weighted **SMART** AI
+- Seamless **portrait & landscape** layout with cached board rendering and fixed corner medallions
+- Cached 3D emerald-felt & gold-bevel tactile buttons with glossy sheen & press-sink feel (`v2.1.0`)
+- Full audio pack (`v2.1.0`): cozy `bgm.ogg`, wooden tile `place.ogg`, `flip.wav`, `win.wav`, and `click.ogg` with `SOUND` toggle
+- Optional legal-move hints and reset confirmation dialog
 
 ## Controls
 
-Tap any highlighted or valid square to place a disc and flip opponent pieces. Use **HINTS** or **RESET** below the board.
-
-## Publication Assets
-
-All ready-to-upload store materials live in [`store_assets/`](store_assets/):
-- `banners/itch_cover_630x500.png` — itch.io cover image
-- `banners/playstore_feature_1024x500.png` — Google Play Store feature graphic
-- `banners/github_banner_1280x480.png` — GitHub hero banner
-- `videos/showcase.mp4` — trimmed H.264 gameplay showcase trailer
-- `gifs/gameplay.gif` — optimized animated gameplay preview
-- `screenshots/` — clean live Android device captures
-- `PUBLISHING_COPY.md` — ready-to-paste itch.io & Play Store descriptions and tags
+Tap any valid square to place and flip discs. Toggle **HINTS**, **AI LEVEL**, and **SOUND** in **SETTINGS**.
 
 ## Build from Source
 
-Built automatically with **Buildozer + custom `pygame-ce 2.5.7` recipe + 2-tier GitHub Actions caching** (~2–3 min per cached push).
+Built automatically via GitHub Actions with **Buildozer + custom `pygame-ce 2.5.7` recipe + 2-tier caching** (~2–3 min per cached push).
 
 ```bash
 pip install buildozer
 buildozer -v android debug
 ```
+
+## Version Control & Contributing
+
+- [`VERSIONING.md`](VERSIONING.md) — complete SemVer, branching, commit, secret hygiene, and release rules
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — pull request & local verification workflow
+- [`CHANGELOG.md`](CHANGELOG.md) — release history (`v2.1.0`, `v2.0.0`, `v1.0.0`)
 
 ## More Games & Source
 

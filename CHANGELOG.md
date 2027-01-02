@@ -1,5 +1,8 @@
 # Changelog — `Othello-Android`
 
+## [2.3.0] - 2027-01-02
+- Replaced dark emerald velvet & gold palette with bright mint-sage canvas, crisp white cards/borders, leaf/sky/coral buttons, and clean standard red/white itch.io + sky-blue GitHub icons.
+
 All notable changes to this project are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versioning follows [Semantic Versioning](https://semver.org/).
 

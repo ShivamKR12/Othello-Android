@@ -346,48 +346,51 @@ class Othello:
                 pygame.time.wait(600)
                 self.turn = 'computer'
 
-    def _draw_velvet_btn(self, label, rect, bg=(22, 92, 54), border=(218, 185, 102), text_col=WHITE):
+    def _draw_velvet_btn(self, label, rect, bg=(62, 158, 96), border=WHITE, text_col=WHITE):
         pressed = bool(self._pressed_pos and rect.collidepoint(self._pressed_pos))
         elev = 6
+        lip = tuple(max(0, c - 34) for c in bg)
         if pressed:
             face = rect.move(0, elev)
-            bg_c = tuple(min(255, c + 24) for c in bg)
-            b_c = (250, 226, 152)
+            bg_c = tuple(min(255, c + 18) for c in bg)
         else:
-            pygame.draw.rect(self.screen, (8, 28, 16), rect.move(0, elev), 0, 18)
+            pygame.draw.rect(self.screen, lip, rect.move(0, elev), 0, 18)
             face = rect
             bg_c = bg
-            b_c = border
         pygame.draw.rect(self.screen, bg_c, face, 0, 18)
         sheen = pygame.Rect(face.left + 10, face.top + 6, max(1, face.width - 20), max(4, face.height // 3))
-        hi = tuple(min(255, c + 26) for c in bg_c)
+        hi = tuple(min(255, c + 24) for c in bg_c)
         pygame.draw.rect(self.screen, hi, sheen, 0, 12)
-        pygame.draw.rect(self.screen, b_c, face, 4, 18)
+        pygame.draw.rect(self.screen, border, face, 4, 18)
         surf = self.large_font.render(label, True, text_col)
         self.screen.blit(surf, surf.get_rect(center=face.center))
         self._menu_buttons[label] = rect
 
     def _draw_menu_screen(self):
-        # Deep emerald velvet casino-felt backdrop (unique Reversi look!)
-        self.screen.fill((12, 46, 28))
+        # Bright sunlit mint-meadow backdrop matching Othello's bright daytime board (NO dark velvet/gold!)
+        self.screen.fill((214, 236, 214))
         cx, cy = self.width // 2, self.height // 2
         is_portrait = self.height > self.width
 
-        # Decorative gold inlaid frame
+        # Crisp white inlaid frame
         pad = int(min(self.width, self.height) * 0.05)
         frame = pygame.Rect(pad, pad + (60 if is_portrait else 10), self.width - pad * 2, self.height - pad * 2 - (100 if is_portrait else 20))
-        pygame.draw.rect(self.screen, (218, 185, 102), frame, 3, 28)
+        pygame.draw.rect(self.screen, (248, 252, 246), frame, 4, 28)
 
-        # Classic black & white disc emblem above title
+        # Classic white & charcoal disc emblem above title
         r = max(44, int(min(self.width, self.height) * 0.065))
         disc_y = int(self.height * (0.24 if is_portrait else 0.22))
-        pygame.draw.circle(self.screen, (245, 245, 240), (cx - r // 2, disc_y), r)
-        pygame.draw.circle(self.screen, (20, 22, 22), (cx + r // 2, disc_y), r)
-        pygame.draw.circle(self.screen, (218, 185, 102), (cx + r // 2, disc_y), r, 3)
+        pygame.draw.circle(self.screen, (166, 198, 170), (cx - r // 2, disc_y + 4), r)
+        pygame.draw.circle(self.screen, (252, 254, 252), (cx - r // 2, disc_y), r)
+        pygame.draw.circle(self.screen, (72, 138, 96), (cx - r // 2, disc_y), r, 3)
+        pygame.draw.circle(self.screen, (166, 198, 170), (cx + r // 2, disc_y + 4), r)
+        pygame.draw.circle(self.screen, (36, 48, 54), (cx + r // 2, disc_y), r)
+        pygame.draw.circle(self.screen, (255, 255, 255), (cx + r // 2, disc_y), r, 3)
 
         title_font = pygame.font.Font('freesansbold.ttf', max(68, int(min(self.width, self.height) * 0.11)))
-        t_surf = title_font.render("OTHELLO", True, (242, 218, 148))
-        self.screen.blit(t_surf, t_surf.get_rect(center=(cx, disc_y + r + (66 if is_portrait else 48))))
+        tr = title_font.render("OTHELLO", True, (36, 98, 68)).get_rect(center=(cx, disc_y + r + (66 if is_portrait else 48)))
+        self.screen.blit(title_font.render("OTHELLO", True, (255, 255, 255)), tr.move(3, 3))
+        self.screen.blit(title_font.render("OTHELLO", True, (36, 98, 68)), tr)
 
         self._menu_buttons.clear()
         bw = int(self.width * (0.64 if is_portrait else 0.34))
@@ -396,15 +399,14 @@ class Othello:
         y0 = int(self.height * (0.50 if is_portrait else 0.50))
 
         if self.screen_state == 'SETTINGS':
-            self._draw_velvet_btn(f"HINTS: {'ON' if self.show_hints else 'OFF'}", pygame.Rect(cx - bw // 2, y0 - int(gap * 0.45), bw, bh))
-            self._draw_velvet_btn(f"AI LEVEL: {self.ai_level}", pygame.Rect(cx - bw // 2, y0 + int(gap * 0.55), bw, bh))
-            self._draw_velvet_btn(f"SOUND: {'ON' if self.sound_enabled else 'OFF'}", pygame.Rect(cx - bw // 2, y0 + int(gap * 1.55), bw, bh))
-            self._draw_velvet_btn("BACK", pygame.Rect(cx - bw // 2, y0 + int(gap * 2.55), bw, bh), bg=(46, 72, 58))
+            self._draw_velvet_btn(f"HINTS: {'ON' if self.show_hints else 'OFF'}", pygame.Rect(cx - bw // 2, y0 - int(gap * 0.45), bw, bh), bg=(248, 253, 246), border=(72, 146, 96), text_col=(34, 66, 50))
+            self._draw_velvet_btn(f"AI LEVEL: {self.ai_level}", pygame.Rect(cx - bw // 2, y0 + int(gap * 0.55), bw, bh), bg=(248, 253, 246), border=(72, 146, 96), text_col=(34, 66, 50))
+            self._draw_velvet_btn(f"SOUND: {'ON' if self.sound_enabled else 'OFF'}", pygame.Rect(cx - bw // 2, y0 + int(gap * 1.55), bw, bh), bg=(248, 253, 246), border=(72, 146, 96), text_col=(34, 66, 50))
+            self._draw_velvet_btn("BACK", pygame.Rect(cx - bw // 2, y0 + int(gap * 2.55), bw, bh), bg=(62, 158, 96))
         else:
-            self._draw_velvet_btn("PLAY", pygame.Rect(cx - bw // 2, y0, bw, bh), bg=(28, 118, 68))
-            self._draw_velvet_btn("SETTINGS", pygame.Rect(cx - bw // 2, y0 + gap, bw, bh), bg=(24, 78, 52))
-            self._draw_velvet_btn("QUIT", pygame.Rect(cx - bw // 2, y0 + gap * 2, bw, bh), bg=(138, 38, 38), border=(240, 175, 165))
-            # Emerald & gold medallions (below QUIT in portrait, bottom corners in landscape!)
+            self._draw_velvet_btn("PLAY", pygame.Rect(cx - bw // 2, y0, bw, bh), bg=(62, 158, 96))
+            self._draw_velvet_btn("SETTINGS", pygame.Rect(cx - bw // 2, y0 + gap, bw, bh), bg=(68, 146, 198))
+            self._draw_velvet_btn("QUIT", pygame.Rect(cx - bw // 2, y0 + gap * 2, bw, bh), bg=(226, 92, 82))
             _sz = max(72, int(min(self.width, self.height) * 0.115))
             if is_portrait:
                 _sy = min(frame.bottom - _sz // 2 - 18, y0 + gap * 3 + int(_sz * 0.42))
@@ -433,7 +435,7 @@ class Othello:
         if self.screen_state in ('MENU', 'SETTINGS'):
             self._draw_menu_screen()
             return
-        self.screen.fill((12, 46, 28))
+        self.screen.fill((214, 236, 214))
         is_portrait = self.height > self.width
         self.ui_buttons.clear()
 
@@ -496,7 +498,7 @@ class Othello:
         c_val = scores.get(self.computer_tile, 0)
         turn_lbl = "Your Turn" if self.turn == 'player' else "AI Turn"
         hud_str = f"You: {p_val}   |   AI: {c_val}   |   {turn_lbl}"
-        hud_surf = self.hud_font.render(hud_str, True, (248, 232, 168))
+        hud_surf = self.hud_font.render(hud_str, True, (34, 72, 52))
         hud_top = max(126, int(self.height * 0.068)) if is_portrait else max(18, board_rect.top - hud_surf.get_height() - 16)
         hud_rect = hud_surf.get_rect(midtop=(self.width // 2, hud_top))
         self.screen.blit(hud_surf, hud_rect)
